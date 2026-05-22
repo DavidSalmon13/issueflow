@@ -1,5 +1,7 @@
 package com.att.tdp.issueflow.user;
 
+import com.att.tdp.issueflow.comment.CommentService;
+import com.att.tdp.issueflow.comment.dto.CommentResponse;
 import com.att.tdp.issueflow.user.dto.CreateUserRequest;
 import com.att.tdp.issueflow.user.dto.UpdateUserRequest;
 import com.att.tdp.issueflow.user.dto.UserResponse;
@@ -11,12 +13,14 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
 public class UserController {
 
     private final UserService userService;
+    private final CommentService commentService;
 
     @PostMapping
     public ResponseEntity<UserResponse> createUser(@Valid @RequestBody CreateUserRequest request) {
@@ -43,5 +47,10 @@ public class UserController {
     public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
         userService.deleteUser(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/{userId}/mentions")
+    public ResponseEntity<List<CommentResponse>> getMentions(@PathVariable Long userId) {
+        return ResponseEntity.ok(commentService.getMentionsForUser(userId));
     }
 }

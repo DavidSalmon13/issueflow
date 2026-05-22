@@ -3,14 +3,20 @@ package com.att.tdp.issueflow.comment;
 import com.att.tdp.issueflow.audit.AuditLogService;
 import com.att.tdp.issueflow.comment.dto.CommentResponse;
 import com.att.tdp.issueflow.comment.dto.CreateCommentRequest;
+import com.att.tdp.issueflow.comment.dto.MentionedUserDto;
 import com.att.tdp.issueflow.comment.dto.UpdateCommentRequest;
+import com.att.tdp.issueflow.comment.mention.Mention;
+import com.att.tdp.issueflow.comment.mention.MentionRepository;
+import com.att.tdp.issueflow.comment.mention.MentionService;
 import com.att.tdp.issueflow.common.EntityNotFoundException;
 import com.att.tdp.issueflow.ticket.TicketService;
+import com.att.tdp.issueflow.user.User;
+import com.att.tdp.issueflow.user.UserRepository;
 import com.att.tdp.issueflow.user.UserService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -22,6 +28,9 @@ public class CommentService {
     private final TicketService ticketService;
     private final UserService userService;
     private final AuditLogService auditLogService;
+    private final MentionService mentionService;
+    private final MentionRepository mentionRepository;
+    private final UserRepository userRepository;
 
     public CommentResponse createComment(Long ticketId, CreateCommentRequest request) {
         ticketService.findActiveOrThrow(ticketId);
@@ -31,8 +40,9 @@ public class CommentService {
                 .authorId(request.getAuthorId())
                 .content(request.getContent())
                 .build();
-        CommentResponse response = toResponse(commentRepository.save(comment));
-        // TODO: sync mentions after save (Step 12)
+        Comment saved = commentRepository.save(comment);
+        mentionService.syncMentions(saved.getId(), saved.getContent());
+        CommentResponse response = toResponse(saved);
         auditLogService.log("COMMENT", response.getId(), "CREATE", "SYSTEM", null, Map.of("ticketId", ticketId));
         return response;
     }
@@ -45,15 +55,16 @@ public class CommentService {
     public CommentResponse updateComment(Long id, UpdateCommentRequest request) {
         Comment comment = findOrThrow(id);
         comment.setContent(request.getContent());
-        CommentResponse response = toResponse(commentRepository.save(comment));
-        // TODO: sync mentions after save (Step 12)
+        Comment saved = commentRepository.save(comment);
+        mentionService.syncMentions(saved.getId(), saved.getContent());
+        CommentResponse response = toResponse(saved);
         auditLogService.log("COMMENT", id, "UPDATE", "SYSTEM", null, Map.of());
         return response;
     }
 
     public void deleteComment(Long id) {
         findOrThrow(id);
-        // TODO: delete mentions (Step 12)
+        mentionRepository.deleteAllByCommentId(id);
         commentRepository.deleteById(id);
         auditLogService.log("COMMENT", id, "DELETE", "SYSTEM", null, Map.of());
     }
@@ -64,6 +75,15 @@ public class CommentService {
     }
 
     public CommentResponse toResponse(Comment comment) {
+        List<MentionedUserDto> mentionedUsers = mentionRepository
+                .findAllByCommentId(comment.getId())
+                .stream()
+                .map(mention -> userRepository.findById(mention.getUserId()))
+                .filter(java.util.Optional::isPresent)
+                .map(java.util.Optional::get)
+                .map(user -> new MentionedUserDto(user.getId(), user.getUsername(), user.getFullName()))
+                .toList();
+
         return CommentResponse.builder()
                 .id(comment.getId())
                 .ticketId(comment.getTicketId())
@@ -72,7 +92,21 @@ public class CommentService {
                 .version(comment.getVersion())
                 .createdAt(comment.getCreatedAt())
                 .updatedAt(comment.getUpdatedAt())
-                .mentionedUsers(Collections.emptyList())
+                .mentionedUsers(mentionedUsers)
                 .build();
+    }
+
+    public List<CommentResponse> getMentionsForUser(Long userId) {
+        userService.findOrThrow(userId);
+        return mentionRepository
+                .findAllByUserId(userId, Sort.by(Sort.Direction.DESC, "createdAt"))
+                .stream()
+                .map(Mention::getCommentId)
+                .distinct()
+                .map(commentId -> commentRepository.findById(commentId))
+                .filter(java.util.Optional::isPresent)
+                .map(java.util.Optional::get)
+                .map(this::toResponse)
+                .toList();
     }
 }
