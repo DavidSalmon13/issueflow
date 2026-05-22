@@ -3,6 +3,7 @@ package com.att.tdp.issueflow.ticket;
 import com.att.tdp.issueflow.audit.AuditLogService;
 import com.att.tdp.issueflow.common.EntityNotFoundException;
 import com.att.tdp.issueflow.project.ProjectService;
+import com.att.tdp.issueflow.ticket.dependency.TicketDependencyRepository;
 import com.att.tdp.issueflow.ticket.dto.CreateTicketRequest;
 import com.att.tdp.issueflow.ticket.dto.TicketResponse;
 import com.att.tdp.issueflow.ticket.dto.UpdateTicketRequest;
@@ -23,6 +24,7 @@ public class TicketService {
     private final ProjectService projectService;
     private final UserService userService;
     private final AuditLogService auditLogService;
+    private final TicketDependencyRepository dependencyRepository;
 
     public TicketResponse createTicket(CreateTicketRequest request) {
         projectService.findActiveOrThrow(request.getProjectId());
@@ -67,7 +69,14 @@ public class TicketService {
                         "Invalid status transition: " + ticket.getStatus() + " -> " + request.getStatus());
             }
             if (request.getStatus() == TicketStatus.DONE) {
-                // TODO: check for unresolved blockers (Step 8)
+                boolean hasOpenBlockers = dependencyRepository.findAllByTicketId(id).stream()
+                        .anyMatch(dep -> {
+                            Ticket blocker = ticketRepository.findByIdAndDeletedAtIsNull(dep.getBlockerId()).orElse(null);
+                            return blocker != null && blocker.getStatus() != TicketStatus.DONE;
+                        });
+                if (hasOpenBlockers) {
+                    throw new IllegalStateException("Ticket has unresolved blockers");
+                }
             }
             ticket.setStatus(request.getStatus());
         }
