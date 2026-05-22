@@ -1,0 +1,1 @@
+-- Hibernate manages all schema. No manual DDL here.
