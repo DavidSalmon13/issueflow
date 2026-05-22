@@ -1,5 +1,6 @@
 package com.att.tdp.issueflow.project;
 
+import com.att.tdp.issueflow.common.AdminOnly;
 import com.att.tdp.issueflow.project.dto.CreateProjectRequest;
 import com.att.tdp.issueflow.project.dto.ProjectResponse;
 import com.att.tdp.issueflow.project.dto.UpdateProjectRequest;
@@ -45,11 +46,13 @@ public class ProjectController {
         return ResponseEntity.noContent().build();
     }
 
+    @AdminOnly
     @GetMapping("/deleted")
     public ResponseEntity<List<ProjectResponse>> getDeletedProjects() {
         return ResponseEntity.ok(projectService.getDeletedProjects());
     }
 
+    @AdminOnly
     @PostMapping("/{id}/restore")
     public ResponseEntity<ProjectResponse> restoreProject(@PathVariable Long id) {
         return ResponseEntity.ok(projectService.restoreProject(id));

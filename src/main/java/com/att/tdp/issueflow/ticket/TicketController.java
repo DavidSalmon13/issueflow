@@ -1,5 +1,6 @@
 package com.att.tdp.issueflow.ticket;
 
+import com.att.tdp.issueflow.common.AdminOnly;
 import com.att.tdp.issueflow.ticket.dto.CreateTicketRequest;
 import com.att.tdp.issueflow.ticket.dto.ImportResult;
 import com.att.tdp.issueflow.ticket.dto.TicketResponse;
@@ -51,11 +52,13 @@ public class TicketController {
         return ResponseEntity.noContent().build();
     }
 
+    @AdminOnly
     @GetMapping("/deleted")
     public ResponseEntity<List<TicketResponse>> getDeletedTickets(@RequestParam Long projectId) {
         return ResponseEntity.ok(ticketService.getDeletedTickets(projectId));
     }
 
+    @AdminOnly
     @PostMapping("/{id}/restore")
     public ResponseEntity<TicketResponse> restoreTicket(@PathVariable Long id) {
         return ResponseEntity.ok(ticketService.restoreTicket(id));
