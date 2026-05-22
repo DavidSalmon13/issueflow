@@ -54,6 +54,12 @@ public class UserService {
         userRepository.deleteById(id);
     }
 
+    public UserResponse getUserByUsername(String username) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException("User", username));
+        return toResponse(user);
+    }
+
     public User findOrThrow(Long id) {
         return userRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("User", id));
