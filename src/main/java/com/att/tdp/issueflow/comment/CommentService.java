@@ -1,5 +1,6 @@
 package com.att.tdp.issueflow.comment;
 
+import com.att.tdp.issueflow.audit.AuditLogService;
 import com.att.tdp.issueflow.comment.dto.CommentResponse;
 import com.att.tdp.issueflow.comment.dto.CreateCommentRequest;
 import com.att.tdp.issueflow.comment.dto.UpdateCommentRequest;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -19,6 +21,7 @@ public class CommentService {
     private final CommentRepository commentRepository;
     private final TicketService ticketService;
     private final UserService userService;
+    private final AuditLogService auditLogService;
 
     public CommentResponse createComment(Long ticketId, CreateCommentRequest request) {
         ticketService.findActiveOrThrow(ticketId);
@@ -28,8 +31,10 @@ public class CommentService {
                 .authorId(request.getAuthorId())
                 .content(request.getContent())
                 .build();
+        CommentResponse response = toResponse(commentRepository.save(comment));
         // TODO: sync mentions after save (Step 12)
-        return toResponse(commentRepository.save(comment));
+        auditLogService.log("COMMENT", response.getId(), "CREATE", "SYSTEM", null, Map.of("ticketId", ticketId));
+        return response;
     }
 
     public List<CommentResponse> getCommentsByTicket(Long ticketId) {
@@ -40,14 +45,17 @@ public class CommentService {
     public CommentResponse updateComment(Long id, UpdateCommentRequest request) {
         Comment comment = findOrThrow(id);
         comment.setContent(request.getContent());
+        CommentResponse response = toResponse(commentRepository.save(comment));
         // TODO: sync mentions after save (Step 12)
-        return toResponse(commentRepository.save(comment));
+        auditLogService.log("COMMENT", id, "UPDATE", "SYSTEM", null, Map.of());
+        return response;
     }
 
     public void deleteComment(Long id) {
         findOrThrow(id);
         // TODO: delete mentions (Step 12)
         commentRepository.deleteById(id);
+        auditLogService.log("COMMENT", id, "DELETE", "SYSTEM", null, Map.of());
     }
 
     private Comment findOrThrow(Long id) {

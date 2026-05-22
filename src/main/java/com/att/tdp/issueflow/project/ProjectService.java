@@ -1,5 +1,6 @@
 package com.att.tdp.issueflow.project;
 
+import com.att.tdp.issueflow.audit.AuditLogService;
 import com.att.tdp.issueflow.common.EntityNotFoundException;
 import com.att.tdp.issueflow.project.dto.CreateProjectRequest;
 import com.att.tdp.issueflow.project.dto.ProjectResponse;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -17,6 +19,7 @@ public class ProjectService {
 
     private final ProjectRepository projectRepository;
     private final UserService userService;
+    private final AuditLogService auditLogService;
 
     public ProjectResponse createProject(CreateProjectRequest request) {
         userService.findOrThrow(request.getOwnerId());
@@ -25,7 +28,9 @@ public class ProjectService {
                 .description(request.getDescription())
                 .ownerId(request.getOwnerId())
                 .build();
-        return toResponse(projectRepository.save(project));
+        ProjectResponse response = toResponse(projectRepository.save(project));
+        auditLogService.log("PROJECT", response.getId(), "CREATE", "SYSTEM", null, Map.of("name", response.getName()));
+        return response;
     }
 
     public List<ProjectResponse> getAllProjects() {
@@ -40,13 +45,16 @@ public class ProjectService {
         Project project = findActiveOrThrow(id);
         if (request.getName() != null) project.setName(request.getName());
         if (request.getDescription() != null) project.setDescription(request.getDescription());
-        return toResponse(projectRepository.save(project));
+        ProjectResponse response = toResponse(projectRepository.save(project));
+        auditLogService.log("PROJECT", id, "UPDATE", "SYSTEM", null, Map.of("name", response.getName()));
+        return response;
     }
 
     public void deleteProject(Long id) {
         Project project = findActiveOrThrow(id);
         project.setDeletedAt(LocalDateTime.now());
         projectRepository.save(project);
+        auditLogService.log("PROJECT", id, "DELETE", "SYSTEM", null, Map.of());
     }
 
     public List<ProjectResponse> getDeletedProjects() {

@@ -1,5 +1,6 @@
 package com.att.tdp.issueflow.ticket;
 
+import com.att.tdp.issueflow.audit.AuditLogService;
 import com.att.tdp.issueflow.common.EntityNotFoundException;
 import com.att.tdp.issueflow.project.ProjectService;
 import com.att.tdp.issueflow.ticket.dto.CreateTicketRequest;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +22,7 @@ public class TicketService {
     private final TicketRepository ticketRepository;
     private final ProjectService projectService;
     private final UserService userService;
+    private final AuditLogService auditLogService;
 
     public TicketResponse createTicket(CreateTicketRequest request) {
         projectService.findActiveOrThrow(request.getProjectId());
@@ -37,7 +40,9 @@ public class TicketService {
                 .dueDate(request.getDueDate())
                 .build();
         // TODO: auto-assignment if assigneeId is null (Step 14)
-        return toResponse(ticketRepository.save(ticket));
+        TicketResponse response = toResponse(ticketRepository.save(ticket));
+        auditLogService.log("TICKET", response.getId(), "CREATE", "SYSTEM", null, Map.of("title", response.getTitle()));
+        return response;
     }
 
     public List<TicketResponse> getTicketsByProject(Long projectId) {
@@ -78,13 +83,16 @@ public class TicketService {
             ticket.setAssigneeId(request.getAssigneeId());
         }
 
-        return toResponse(ticketRepository.save(ticket));
+        TicketResponse response = toResponse(ticketRepository.save(ticket));
+        auditLogService.log("TICKET", id, "UPDATE", "SYSTEM", null, Map.of("status", response.getStatus().name()));
+        return response;
     }
 
     public void deleteTicket(Long id) {
         Ticket ticket = findActiveOrThrow(id);
         ticket.setDeletedAt(LocalDateTime.now());
         ticketRepository.save(ticket);
+        auditLogService.log("TICKET", id, "DELETE", "SYSTEM", null, Map.of());
     }
 
     public List<TicketResponse> getDeletedTickets(Long projectId) {
