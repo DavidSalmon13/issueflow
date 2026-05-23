@@ -7,6 +7,7 @@ import com.att.tdp.issueflow.ticket.dependency.TicketDependencyRepository;
 import com.att.tdp.issueflow.ticket.dto.CreateTicketRequest;
 import com.att.tdp.issueflow.ticket.dto.TicketResponse;
 import com.att.tdp.issueflow.ticket.dto.UpdateTicketRequest;
+import com.att.tdp.issueflow.user.User;
 import com.att.tdp.issueflow.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -25,11 +27,18 @@ public class TicketService {
     private final UserService userService;
     private final AuditLogService auditLogService;
     private final TicketDependencyRepository dependencyRepository;
+    private final WorkloadService workloadService;
 
     public TicketResponse createTicket(CreateTicketRequest request) {
         projectService.findActiveOrThrow(request.getProjectId());
-        if (request.getAssigneeId() != null) {
-            userService.findOrThrow(request.getAssigneeId());
+        Long assigneeId = request.getAssigneeId();
+        if (assigneeId != null) {
+            userService.findOrThrow(assigneeId);
+        } else {
+            Optional<User> leastLoaded = workloadService.findLeastLoadedDeveloper(request.getProjectId());
+            if (leastLoaded.isPresent()) {
+                assigneeId = leastLoaded.get().getId();
+            }
         }
         Ticket ticket = Ticket.builder()
                 .title(request.getTitle())
@@ -38,12 +47,15 @@ public class TicketService {
                 .priority(request.getPriority())
                 .type(request.getType())
                 .projectId(request.getProjectId())
-                .assigneeId(request.getAssigneeId())
+                .assigneeId(assigneeId)
                 .dueDate(request.getDueDate())
                 .build();
-        // TODO: auto-assignment if assigneeId is null (Step 14)
         TicketResponse response = toResponse(ticketRepository.save(ticket));
         auditLogService.log("TICKET", response.getId(), "CREATE", "SYSTEM", null, Map.of("title", response.getTitle()));
+        if (request.getAssigneeId() == null && assigneeId != null) {
+            auditLogService.log("TICKET", response.getId(), "AUTO_ASSIGN", "SYSTEM", null,
+                    Map.of("assigneeId", assigneeId.toString()));
+        }
         return response;
     }
 

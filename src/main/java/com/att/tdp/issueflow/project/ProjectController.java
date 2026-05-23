@@ -4,6 +4,8 @@ import com.att.tdp.issueflow.common.AdminOnly;
 import com.att.tdp.issueflow.project.dto.CreateProjectRequest;
 import com.att.tdp.issueflow.project.dto.ProjectResponse;
 import com.att.tdp.issueflow.project.dto.UpdateProjectRequest;
+import com.att.tdp.issueflow.ticket.WorkloadService;
+import com.att.tdp.issueflow.ticket.dto.WorkloadEntry;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -18,6 +20,7 @@ import java.util.List;
 public class ProjectController {
 
     private final ProjectService projectService;
+    private final WorkloadService workloadService;
 
     @PostMapping
     public ResponseEntity<ProjectResponse> createProject(@Valid @RequestBody CreateProjectRequest request) {
@@ -56,5 +59,10 @@ public class ProjectController {
     @PostMapping("/{id}/restore")
     public ResponseEntity<ProjectResponse> restoreProject(@PathVariable Long id) {
         return ResponseEntity.ok(projectService.restoreProject(id));
+    }
+
+    @GetMapping("/{projectId}/workload")
+    public ResponseEntity<List<WorkloadEntry>> getWorkload(@PathVariable Long projectId) {
+        return ResponseEntity.ok(workloadService.getWorkload(projectId));
     }
 }

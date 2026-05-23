@@ -10,4 +10,5 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     Optional<Ticket> findByIdAndDeletedAtIsNull(Long id);
     List<Ticket> findAllByProjectIdAndDeletedAtIsNotNull(Long projectId);
     List<Ticket> findAllByDeletedAtIsNullAndStatusNot(TicketStatus status);
+    int countByProjectIdAndAssigneeIdAndDeletedAtIsNullAndStatusNot(Long projectId, Long assigneeId, TicketStatus status);
 }
