@@ -4,6 +4,8 @@ import com.att.tdp.issueflow.ticket.TicketPriority;
 import com.att.tdp.issueflow.ticket.TicketStatus;
 import lombok.Data;
 
+import java.time.LocalDateTime;
+
 @Data
 public class UpdateTicketRequest {
     private String title;
@@ -11,4 +13,5 @@ public class UpdateTicketRequest {
     private TicketStatus status;
     private TicketPriority priority;
     private Long assigneeId;
+    private LocalDateTime dueDate;
 }

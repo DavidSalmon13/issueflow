@@ -103,6 +103,7 @@ public class TicketService {
             userService.findOrThrow(request.getAssigneeId());
             ticket.setAssigneeId(request.getAssigneeId());
         }
+        if (request.getDueDate() != null) ticket.setDueDate(request.getDueDate());
 
         TicketResponse response = toResponse(ticketRepository.save(ticket));
         auditLogService.log("TICKET", id, "UPDATE", "SYSTEM", null, Map.of("status", response.getStatus().name()));
