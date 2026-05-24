@@ -2,10 +2,12 @@ package com.att.tdp.issueflow.user;
 
 import com.att.tdp.issueflow.audit.AuditLogService;
 import com.att.tdp.issueflow.common.EntityNotFoundException;
+import com.att.tdp.issueflow.security.SecurityUtils;
 import com.att.tdp.issueflow.user.dto.CreateUserRequest;
 import com.att.tdp.issueflow.user.dto.UpdateUserRequest;
 import com.att.tdp.issueflow.user.dto.UserResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -31,7 +33,7 @@ public class UserService {
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .fullName(request.getFullName())
-                .role(request.getRole())
+                .role(UserRole.DEVELOPER)
                 .password(passwordEncoder.encode(request.getPassword()))
                 .build();
         UserResponse response = toResponse(userRepository.save(user));
@@ -50,7 +52,12 @@ public class UserService {
     public UserResponse updateUser(Long id, UpdateUserRequest request) {
         User user = findOrThrow(id);
         if (request.getFullName() != null) user.setFullName(request.getFullName());
-        if (request.getRole() != null) user.setRole(request.getRole());
+        if (request.getRole() != null) {
+            if (!SecurityUtils.currentUserIsAdmin()) {
+                throw new AccessDeniedException("Only ADMIN can change user roles");
+            }
+            user.setRole(request.getRole());
+        }
         UserResponse response = toResponse(userRepository.save(user));
         auditLogService.log("USER", id, "UPDATE", response.getUsername(), id, Map.of("fullName", response.getFullName()));
         return response;

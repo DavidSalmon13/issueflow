@@ -7,5 +7,5 @@ import lombok.Data;
 public class AddDependencyRequest {
 
     @NotNull
-    private Long blockerId;
+    private Long blockedBy;
 }

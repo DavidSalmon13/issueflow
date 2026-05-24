@@ -2,8 +2,10 @@ package com.att.tdp.issueflow.attachment;
 
 import com.att.tdp.issueflow.audit.AuditLogService;
 import com.att.tdp.issueflow.common.EntityNotFoundException;
+import com.att.tdp.issueflow.security.SecurityUtils;
 import com.att.tdp.issueflow.ticket.TicketService;
 import com.att.tdp.issueflow.user.UserService;
+import com.att.tdp.issueflow.user.dto.UserResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -29,9 +31,10 @@ public class AttachmentService {
     private final UserService userService;
     private final AuditLogService auditLogService;
 
-    public AttachmentResponse upload(Long ticketId, Long uploadedById, MultipartFile file) {
+    public AttachmentResponse upload(Long ticketId, MultipartFile file) {
         ticketService.findActiveOrThrow(ticketId);
-        userService.findOrThrow(uploadedById);
+        UserResponse uploader = userService.getUserByUsername(SecurityUtils.currentUsername());
+        Long uploadedById = uploader.getId();
 
         String contentType = file.getContentType();
         if (contentType == null || !ALLOWED_TYPES.contains(contentType)) {
@@ -58,7 +61,7 @@ public class AttachmentService {
                 .build();
 
         AttachmentResponse response = toResponse(attachmentRepository.save(attachment));
-        auditLogService.log("ATTACHMENT", response.getId(), "CREATE", "SYSTEM", null,
+        auditLogService.log("ATTACHMENT", response.getId(), "CREATE", SecurityUtils.currentUsername(), null,
                 Map.of("ticketId", ticketId, "fileName", file.getOriginalFilename() != null ? file.getOriginalFilename() : ""));
         return response;
     }
@@ -80,7 +83,7 @@ public class AttachmentService {
     public void delete(Long id) {
         Attachment attachment = findOrThrow(id);
         attachmentRepository.deleteById(id);
-        auditLogService.log("ATTACHMENT", id, "DELETE", "SYSTEM", null,
+        auditLogService.log("ATTACHMENT", id, "DELETE", SecurityUtils.currentUsername(), null,
                 Map.of("ticketId", attachment.getTicketId(), "fileName", attachment.getFileName()));
     }
 

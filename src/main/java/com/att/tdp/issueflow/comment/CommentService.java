@@ -9,6 +9,7 @@ import com.att.tdp.issueflow.comment.mention.Mention;
 import com.att.tdp.issueflow.comment.mention.MentionRepository;
 import com.att.tdp.issueflow.comment.mention.MentionService;
 import com.att.tdp.issueflow.common.EntityNotFoundException;
+import com.att.tdp.issueflow.security.SecurityUtils;
 import com.att.tdp.issueflow.ticket.TicketService;
 import com.att.tdp.issueflow.user.User;
 import com.att.tdp.issueflow.user.UserRepository;
@@ -34,16 +35,18 @@ public class CommentService {
 
     public CommentResponse createComment(Long ticketId, CreateCommentRequest request) {
         ticketService.findActiveOrThrow(ticketId);
-        userService.findOrThrow(request.getAuthorId());
+        String username = SecurityUtils.currentUsername();
+        User author = userRepository.findByUsername(username)
+                .orElseThrow(() -> new EntityNotFoundException("User", username));
         Comment comment = Comment.builder()
                 .ticketId(ticketId)
-                .authorId(request.getAuthorId())
+                .authorId(author.getId())
                 .content(request.getContent())
                 .build();
         Comment saved = commentRepository.save(comment);
         mentionService.syncMentions(saved.getId(), saved.getContent());
         CommentResponse response = toResponse(saved);
-        auditLogService.log("COMMENT", response.getId(), "CREATE", "SYSTEM", null, Map.of("ticketId", ticketId));
+        auditLogService.log("COMMENT", response.getId(), "CREATE", username, null, Map.of("ticketId", ticketId));
         return response;
     }
 
@@ -58,7 +61,7 @@ public class CommentService {
         Comment saved = commentRepository.save(comment);
         mentionService.syncMentions(saved.getId(), saved.getContent());
         CommentResponse response = toResponse(saved);
-        auditLogService.log("COMMENT", id, "UPDATE", "SYSTEM", null, Map.of());
+        auditLogService.log("COMMENT", id, "UPDATE", SecurityUtils.currentUsername(), null, Map.of());
         return response;
     }
 
@@ -66,7 +69,7 @@ public class CommentService {
         findOrThrow(id);
         mentionRepository.deleteAllByCommentId(id);
         commentRepository.deleteById(id);
-        auditLogService.log("COMMENT", id, "DELETE", "SYSTEM", null, Map.of());
+        auditLogService.log("COMMENT", id, "DELETE", SecurityUtils.currentUsername(), null, Map.of());
     }
 
     private Comment findOrThrow(Long id) {

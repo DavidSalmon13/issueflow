@@ -16,9 +16,8 @@ public class AttachmentController {
     @PostMapping("/tickets/{ticketId}/attachments")
     public ResponseEntity<AttachmentResponse> upload(
             @PathVariable Long ticketId,
-            @RequestParam Long uploadedById,
             @RequestParam MultipartFile file) {
-        return ResponseEntity.ok(attachmentService.upload(ticketId, uploadedById, file));
+        return ResponseEntity.ok(attachmentService.upload(ticketId, file));
     }
 
     @GetMapping("/tickets/{ticketId}/attachments")

@@ -19,7 +19,7 @@ public class DependencyController {
     public ResponseEntity<TicketDependency> addDependency(
             @PathVariable Long ticketId,
             @Valid @RequestBody AddDependencyRequest request) {
-        return ResponseEntity.ok(dependencyService.addDependency(ticketId, request.getBlockerId()));
+        return ResponseEntity.ok(dependencyService.addDependency(ticketId, request.getBlockedBy()));
     }
 
     @GetMapping

@@ -3,7 +3,9 @@ package com.att.tdp.issueflow.project;
 import com.att.tdp.issueflow.audit.AuditLogRepository;
 import com.att.tdp.issueflow.ticket.TicketRepository;
 import com.att.tdp.issueflow.ticket.dependency.TicketDependencyRepository;
+import com.att.tdp.issueflow.user.User;
 import com.att.tdp.issueflow.user.UserRepository;
+import com.att.tdp.issueflow.user.UserRole;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
@@ -27,6 +30,7 @@ class ProjectControllerIntegrationTest {
     @Autowired TicketRepository ticketRepository;
     @Autowired TicketDependencyRepository dependencyRepository;
     @Autowired AuditLogRepository auditLogRepository;
+    @Autowired PasswordEncoder passwordEncoder;
 
     private String adminToken;
     private String devToken;
@@ -40,16 +44,15 @@ class ProjectControllerIntegrationTest {
         projectRepository.deleteAll();
         userRepository.deleteAll();
 
-        // Register ADMIN user
-        String adminResp = mockMvc.perform(post("/users")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("""
-                        {"username":"adminuser","email":"admin@test.com","fullName":"Admin User",
-                         "role":"ADMIN","password":"pass1234"}
-                        """))
-                .andExpect(status().isCreated())
-                .andReturn().getResponse().getContentAsString();
-        Long adminId = objectMapper.readTree(adminResp).get("id").asLong();
+        // Create ADMIN user directly (POST /users always creates DEVELOPER)
+        User adminUser = userRepository.save(User.builder()
+                .username("adminuser")
+                .email("admin@test.com")
+                .fullName("Admin User")
+                .role(UserRole.ADMIN)
+                .password(passwordEncoder.encode("pass1234"))
+                .build());
+        Long adminId = adminUser.getId();
 
         // Register DEVELOPER user
         mockMvc.perform(post("/users")

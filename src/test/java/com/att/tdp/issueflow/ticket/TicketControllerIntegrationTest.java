@@ -174,7 +174,7 @@ class TicketControllerIntegrationTest {
         mockMvc.perform(post("/tickets/" + ticketId + "/dependencies")
                 .header("Authorization", "Bearer " + devToken)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"blockerId\":" + blockerId + "}"))
+                .content("{\"blockedBy\":" + blockerId + "}"))
                 .andExpect(status().isOk());
 
         // Attempt to transition to DONE — should fail because blocker is still TODO

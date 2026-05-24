@@ -3,6 +3,7 @@ package com.att.tdp.issueflow.ticket;
 import com.att.tdp.issueflow.audit.AuditLogService;
 import com.att.tdp.issueflow.common.EntityNotFoundException;
 import com.att.tdp.issueflow.project.ProjectService;
+import com.att.tdp.issueflow.security.SecurityUtils;
 import com.att.tdp.issueflow.ticket.dependency.TicketDependencyRepository;
 import com.att.tdp.issueflow.ticket.dto.CreateTicketRequest;
 import com.att.tdp.issueflow.ticket.dto.TicketResponse;
@@ -43,7 +44,7 @@ public class TicketService {
         Ticket ticket = Ticket.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
-                .status(request.getStatus())
+                .status(TicketStatus.TODO)
                 .priority(request.getPriority())
                 .type(request.getType())
                 .projectId(request.getProjectId())
@@ -51,7 +52,7 @@ public class TicketService {
                 .dueDate(request.getDueDate())
                 .build();
         TicketResponse response = toResponse(ticketRepository.save(ticket));
-        auditLogService.log("TICKET", response.getId(), "CREATE", "SYSTEM", null, Map.of("title", response.getTitle()));
+        auditLogService.log("TICKET", response.getId(), "CREATE", SecurityUtils.currentUsername(), null, Map.of("title", response.getTitle()));
         if (request.getAssigneeId() == null && assigneeId != null) {
             auditLogService.log("TICKET", response.getId(), "AUTO_ASSIGN", "SYSTEM", null,
                     Map.of("assigneeId", assigneeId.toString()));
@@ -106,7 +107,7 @@ public class TicketService {
         if (request.getDueDate() != null) ticket.setDueDate(request.getDueDate());
 
         TicketResponse response = toResponse(ticketRepository.save(ticket));
-        auditLogService.log("TICKET", id, "UPDATE", "SYSTEM", null, Map.of("status", response.getStatus().name()));
+        auditLogService.log("TICKET", id, "UPDATE", SecurityUtils.currentUsername(), null, Map.of("status", response.getStatus().name()));
         return response;
     }
 
@@ -114,7 +115,7 @@ public class TicketService {
         Ticket ticket = findActiveOrThrow(id);
         ticket.setDeletedAt(LocalDateTime.now());
         ticketRepository.save(ticket);
-        auditLogService.log("TICKET", id, "DELETE", "SYSTEM", null, Map.of());
+        auditLogService.log("TICKET", id, "DELETE", SecurityUtils.currentUsername(), null, Map.of());
     }
 
     public List<TicketResponse> getDeletedTickets(Long projectId) {

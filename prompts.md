@@ -89,7 +89,7 @@
 ## Session 5 — Step 5: Ticket Module (core)
 
 **Prompt:**
-> Read CLAUDE.md, .claude/specs.md, and .claude/steps.md. Check git log to find where we left off. Implement the next incomplete step.
+> Read CLAUDE.md, .claude/specs.md, and .claude/steps.md. Check git log to find where we left off. Implement the next incomplete step. For the status transition logic, make sure the DONE state is truly immutable — any PATCH on a DONE ticket should be rejected, not just status changes. Also, TicketStatus.isValidTransition() should only allow the forward sequence TODO → IN_PROGRESS → IN_REVIEW → DONE, and reject any other moves including skipping steps.
 
 **What was built:**
 - `TicketStatus` enum (`TODO`, `IN_PROGRESS`, `IN_REVIEW`, `DONE`) with `isValidTransition(next)` helper
@@ -134,7 +134,7 @@
 ## Session 8 — Step 8: Ticket Dependencies
 
 **Prompt:**
-> Read CLAUDE.md, .claude/specs.md, and .claude/steps.md. Check git log to find where we left off. Implement the next incomplete step.
+> Read CLAUDE.md, .claude/specs.md, and .claude/steps.md. Check git log to find where we left off. Implement the next incomplete step. When validating addDependency, the spec says both tickets must belong to the same project — make sure to enforce that and throw an appropriate 4xx error if they don't. Also confirm the DONE-blocking guard in TicketService is checking the blocker's current status, not its type or the dependency direction.
 
 **What was built:**
 - `TicketDependency` JPA entity (ticket → blocker relationship)
@@ -186,7 +186,7 @@
 ## Session 12 — Step 12: @Mention Mechanism
 
 **Prompt:**
-> Read CLAUDE.md, .claude/specs.md, and .claude/steps.md. Check git log to find where we left off. Implement the next incomplete step.
+> Read CLAUDE.md, .claude/specs.md, and .claude/steps.md. Check git log to find where we left off. Implement the next incomplete step. For the mention sync, make sure the username lookup is case-insensitive — @JDoe and @jdoe should resolve to the same user. On comment update, the old mentions should be fully replaced (delete all for that comment, then re-insert) rather than a diff, to keep it simple. Unknown usernames should be silently skipped, not rejected.
 
 **What was built:**
 - `Mention` JPA entity linking a comment to a mentioned user
@@ -214,7 +214,7 @@
 ## Session 14 — Step 14: Auto-Assignment by Workload
 
 **Prompt:**
-> Read CLAUDE.md, .claude/specs.md, and .claude/steps.md. Check git log to find where we left off. Implement the next incomplete step.
+> Read CLAUDE.md, .claude/specs.md, and .claude/steps.md. Check git log to find where we left off. Implement the next incomplete step. For the workload calculation, only count non-DONE tickets (DONE tickets shouldn't add to a developer's load). Ties should be broken by user.id ascending so the oldest registered developer gets the work — this makes the assignment deterministic and fair. If there are no DEVELOPER-role users in the project at all, leave assigneeId null and don't throw an error.
 
 **What was built:**
 - `WorkloadService` — `getWorkload(projectId)`: counts non-DONE open tickets per DEVELOPER in the project; `findLeastLoadedDeveloper(projectId)`: returns least-loaded developer (tie-broken by oldest `user.id`)

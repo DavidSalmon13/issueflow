@@ -2,9 +2,9 @@
 
 ## Prerequisites
 
-- Java 21
-- Docker Desktop (for PostgreSQL)
-- Maven wrapper (`./mvnw`) included — no separate Maven install needed
+- **Java 21** — https://adoptium.net (download Temurin 21 LTS)
+- **Docker Desktop** — https://docs.docker.com/desktop
+- **Maven** — bundled via `./mvnw`, no installation needed
 
 ---
 

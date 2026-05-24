@@ -18,7 +18,6 @@ public class CreateUserRequest {
     @NotBlank
     private String fullName;
 
-    @NotNull
     private UserRole role;
 
     @NotBlank

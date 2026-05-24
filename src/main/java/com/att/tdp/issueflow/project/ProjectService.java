@@ -5,6 +5,7 @@ import com.att.tdp.issueflow.common.EntityNotFoundException;
 import com.att.tdp.issueflow.project.dto.CreateProjectRequest;
 import com.att.tdp.issueflow.project.dto.ProjectResponse;
 import com.att.tdp.issueflow.project.dto.UpdateProjectRequest;
+import com.att.tdp.issueflow.security.SecurityUtils;
 import com.att.tdp.issueflow.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,7 +30,7 @@ public class ProjectService {
                 .ownerId(request.getOwnerId())
                 .build();
         ProjectResponse response = toResponse(projectRepository.save(project));
-        auditLogService.log("PROJECT", response.getId(), "CREATE", "SYSTEM", null, Map.of("name", response.getName()));
+        auditLogService.log("PROJECT", response.getId(), "CREATE", SecurityUtils.currentUsername(), null, Map.of("name", response.getName()));
         return response;
     }
 
@@ -46,7 +47,7 @@ public class ProjectService {
         if (request.getName() != null) project.setName(request.getName());
         if (request.getDescription() != null) project.setDescription(request.getDescription());
         ProjectResponse response = toResponse(projectRepository.save(project));
-        auditLogService.log("PROJECT", id, "UPDATE", "SYSTEM", null, Map.of("name", response.getName()));
+        auditLogService.log("PROJECT", id, "UPDATE", SecurityUtils.currentUsername(), null, Map.of("name", response.getName()));
         return response;
     }
 
@@ -54,7 +55,7 @@ public class ProjectService {
         Project project = findActiveOrThrow(id);
         project.setDeletedAt(LocalDateTime.now());
         projectRepository.save(project);
-        auditLogService.log("PROJECT", id, "DELETE", "SYSTEM", null, Map.of());
+        auditLogService.log("PROJECT", id, "DELETE", SecurityUtils.currentUsername(), null, Map.of());
     }
 
     public List<ProjectResponse> getDeletedProjects() {
